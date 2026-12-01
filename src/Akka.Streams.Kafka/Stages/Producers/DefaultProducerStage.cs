@@ -265,7 +265,8 @@ internal class DefaultProducerStageLogic<K, V, P, TIn, TOut> : TimerGraphStageLo
                     }
                 }
 
-                TryPull(_stage.In);
+                if (!HasBeenPulled(_stage.In))
+                    TryPull(_stage.In);
                 ConfirmAndCheckForCompletion();
                 break;
             }
@@ -281,7 +282,9 @@ internal class DefaultProducerStageLogic<K, V, P, TIn, TOut> : TimerGraphStageLo
             var error = report.Error;
             if (error.IsError)
             {
-                onFailure(new ProduceException<K, V>(error, report));
+                var exception = new ProduceException<K, V>(error, report);
+                onFailure(exception);
+                completion.TrySetException(exception);
             }
             else
             {
